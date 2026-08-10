@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 420px;
+      padding: 12px;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 13px;
+      color: #1e1e1e;
+      background: #fff;
+    }
+    body.window-mode {
+      width: 100%;
+      height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    body.window-mode textarea { flex: 1; min-height: 200px; }
+    body.window-mode .result-box { max-height: 40vh; }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    h1 .badge {
+      font-size: 11px;
+      background: #0078d4;
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 8px;
+      font-weight: 400;
+    }
+
+    .btn-pin {
+      margin-left: auto;
+      padding: 3px 8px;
+      background: #fff;
+      border: 1px solid #d1d1d1;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      color: #666;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .btn-pin:hover { background: #0078d4; color: #fff; border-color: #0078d4; }
+    .btn-pin.pinned { background: #0078d4; color: #fff; border-color: #0078d4; cursor: default; }
+
+    textarea {
+      width: 100%;
+      height: 140px;
+      border: 1px solid #d1d1d1;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 12px;
+      font-family: "Consolas", "SF Mono", monospace;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus { border-color: #0078d4; }
+
+    /* ── Import bar ────────────────────────────── */
+    .import-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 8px;
+      font-size: 11px;
+    }
+    .btn-import {
+      padding: 4px 10px;
+      background: #f3f3f3;
+      border: 1px solid #d1d1d1;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      color: #444;
+      white-space: nowrap;
+    }
+    .btn-import:hover { background: #e5e5e5; }
+    .import-info {
+      color: #888;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .import-info strong { color: #0078d4; }
+
+    /* ── Column / Row picker ───────────────────── */
+    .picker {
+      display: none;
+      margin-bottom: 8px;
+      padding: 8px;
+      background: #f8f8f8;
+      border-radius: 6px;
+      border: 1px solid #e5e5e5;
+    }
+    .picker.show { display: block; }
+    .picker .picker-label {
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .picker .toggle-btn {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      border: 1px solid #d1d1d1;
+      background: #fff;
+      cursor: pointer;
+      color: #666;
+    }
+    .picker .toggle-btn.active { background: #0078d4; color: #fff; border-color: #0078d4; }
+    .picker .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+      max-height: 80px;
+      overflow-y: auto;
+    }
+    .picker .col-chip {
+      padding: 3px 9px;
+      background: #fff;
+      border: 1px solid #d1d1d1;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      font-family: "Consolas", monospace;
+      color: #444;
+      white-space: nowrap;
+    }
+    .picker .col-chip:hover { background: #0078d4; color: #fff; border-color: #0078d4; }
+    .picker .col-chip.selected { background: #0078d4; color: #fff; border-color: #0078d4; }
+
+    .hint {
+      font-size: 11px;
+      color: #888;
+      margin: 4px 0 8px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 8px 0;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .btn-search { background: #0078d4; color: #fff; }
+    .btn-search:hover:not(:disabled) { background: #106ebe; }
+    .btn-clear { background: #f3f3f3; color: #444; }
+    .btn-clear:hover:not(:disabled) { background: #e5e5e5; }
+    .btn-copy { background: #f3f3f3; color: #444; flex: 0.6; }
+    .btn-copy:hover:not(:disabled) { background: #e5e5e5; }
+
+    .status {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 6px;
+      min-height: 18px;
+    }
+    .status.error { color: #c50f1f; }
+
+    .summary {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .summary .chip {
+      flex: 1;
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .chip.total { background: #f0f0f0; color: #444; }
+    .chip.found { background: #dff6dd; color: #1a7e1a; }
+    .chip.missing { background: #fde7e9; color: #c50f1f; }
+    .chip .num { font-size: 20px; display: block; line-height: 1.2; }
+
+    .result-box {
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid #e5e5e5;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: "Consolas", "SF Mono", monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      background: #fafafa;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .result-box.missing-list { color: #c50f1f; }
+    .result-box.found-list { color: #1a7e1a; }
+
+    .tab-row {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+    .tab {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      background: #f3f3f3;
+      color: #666;
+      border: none;
+    }
+    .tab.active { background: #0078d4; color: #fff; }
+
+    .footer {
+      font-size: 10px;
+      color: #aaa;
+      text-align: center;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🔍 Bulk Keyword Checker <span class="badge">批量查词</span>
+    <button class="btn-pin" id="btnPin" title="固定为独立窗口，切换页面不丢失数据">📌 固定</button>
+  </h1>
+
+  <textarea id="keywords" placeholder="粘贴关键词，每行一个，或用逗号/分号分隔&#10;或点击下方「导入xlsx」从Excel读取"></textarea>
+
+  <!-- Import bar -->
+  <div class="import-bar">
+    <button class="btn-import" id="btnImport">📎 导入 xlsx</button>
+    <span class="import-info" id="importInfo"></span>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none;">
+  </div>
+
+  <!-- Column/Row picker (shown after xlsx loaded) -->
+  <div class="picker" id="picker">
+    <div class="picker-label">
+      选择导入列或行：
+      <button class="toggle-btn active" data-mode="col" id="btnModeCol">按列 (A, B, C…)</button>
+      <button class="toggle-btn" data-mode="row" id="btnModeRow">按行 (1, 2, 3…)</button>
+    </div>
+    <div class="chip-row" id="chipRow"></div>
+  </div>
+
+  <!-- Match mode -->
+  <div class="match-mode" style="display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:11px;color:#888;">
+    匹配模式：
+    <label style="display:flex;align-items:center;gap:3px;cursor:pointer;color:#0078d4;font-weight:500;">
+      <input type="radio" name="matchMode" value="smart" checked> 智能分词
+    </label>
+    <span style="color:#ccc;">|</span>
+    <label style="display:flex;align-items:center;gap:3px;cursor:pointer;color:#666;">
+      <input type="radio" name="matchMode" value="exact"> 精确匹配
+    </label>
+    <span style="font-size:10px;color:#aaa;margin-left:auto;" title="智能分词=分词+同义词：葡萄糖[GLU]→拆出葡萄糖+GLU→查同义词表→白细胞计数也匹配。映射表来自肝癌专病数据库291组同义词。">ⓘ 分词+同义词</span>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-search" id="btnSearch">搜索当前页面</button>
+    <button class="btn-clear" id="btnClear">清空</button>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="summary" id="summary" style="display:none;">
+    <div class="chip total"><span class="num" id="numTotal">0</span>总计</div>
+    <div class="chip found"><span class="num" id="numFound">0</span>找到</div>
+    <div class="chip missing"><span class="num" id="numMissing">0</span>缺失</div>
+  </div>
+
+  <div class="tab-row" id="tabRow" style="display:none;">
+    <button class="tab active" data-tab="missing">缺失列表</button>
+    <button class="tab" data-tab="found">找到列表</button>
+    <button class="btn-copy" id="btnCopy" style="flex:0.4;margin-left:auto;">复制缺失</button>
+  </div>
+
+  <div class="result-box" id="resultBox" style="display:none;"></div>
+
+  <div class="footer" id="footer">仅检查文本内容，不区分大小写 | 按 Esc 关闭 | 支持 xlsx 导入</div>
+
+  <script src="xlsx.full.min.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

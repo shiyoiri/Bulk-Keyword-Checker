@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Bulk Keyword Checker",
+  "version": "1.1",
+  "description": "批量检查关键词是否在当前页面出现，汇总缺失项。支持xlsx导入、智能分词、同义词映射。",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "web_accessible_resources": [
+    {
+      "resources": ["synonyms.json"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Bulk Keyword Checker"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
